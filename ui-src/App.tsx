@@ -1,129 +1,172 @@
 import { useState, useEffect } from "react";
-import * as d3 from "d3-geo";
-import { feature, merge } from "topojson-client";
-import states10m from "us-atlas/states-10m.json";
-import usNation10m from "us-atlas/nation-10m.json";
-import counties10m from "us-atlas/counties-10m.json";
+import { feature } from "topojson-client";
+import { Topology, GeometryCollection } from "topojson-specification";
+import type { FeatureCollection, Feature } from "geojson";
+import nationTopoJSON from "us-atlas/nation-10m.json";
+import statesTopoJSON from "us-atlas/states-10m.json";
+import countiesTopoJSON from "us-atlas/counties-10m.json";
 import Select from "./Select";
 import Button from "./Button";
 import Control from "./Control";
-import GeoPreview from "./GeoPreview";
 import "./App.css";
-import { getPathData } from "./helpers";
+import { getRelPathData, getPathGenerator, getStateCode } from "./helpers";
 
 const App = () => {
   const [state, setState] = useState<string>("");
-  const [states, setStates] = useState([]);
+  const [states, setStates] = useState<{ id: string; name: string; }[]>([]);
   const [county, setCounty] = useState<string>("");
-  const [counties, setCounties] = useState([]);
-  const [includeStateBorders, setIncludeStateBorders] = useState<boolean>(false);
+  const [counties, setCounties] = useState<{ id: string; name: string; }[]>([]);
+  const [includeStateBorders, setIncludeStateBorders] = useState<boolean>(true);
   const [includeCountyBorders, setIncludeCountyBorders] = useState<boolean>(false);
-  const [countryPathData, setCountryPathData] = useState<string | null>(null);
-  const [statePathData, setStatePathData] = useState<string | null>(null);
-  const [countyPathData, setCountyPathData] = useState<string | null>(null);
+  const [nationPathData, setNationPathData] = useState<string | null>(null);
+  const [statePathData, setStatePathData] = useState<{name: string; pathData: string}[]>([]);
+  const [countyPathData, setCountyPathData] = useState<
+    Record<string, { state: string; counties: { name: string; pathData: string }[] }>
+  >({});
+
+  const nationTopology = nationTopoJSON as unknown as Topology<{ nation: GeometryCollection }>;
+  const nationFeatures: FeatureCollection = feature(nationTopology, nationTopology.objects.nation);
+
+  const statesTopology = statesTopoJSON as unknown as Topology<{ states: GeometryCollection }>;
+  const statesFeatures: FeatureCollection = feature(statesTopology, statesTopology.objects.states);
+
+  const countiesTopology = countiesTopoJSON as unknown as Topology<{ counties: GeometryCollection }>;
+  const countiesFeatures: FeatureCollection = feature(countiesTopology, countiesTopology.objects.counties);
 
   useEffect(() => {
-    const statesGeo = feature(states10m as any, states10m.objects.states).features;
-    const countiesGeo = feature(counties10m as any, counties10m.objects.counties).features;
-    const stateList = statesGeo
+    const stateList = statesFeatures.features
       .map((c) => ({
-        id: c.id,
-        name: c.properties.name || "Unnamed"
+        id: c.id as string,
+        name: (c.properties as any).name || "Unnamed"
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
-    const countiesList = countiesGeo
+    const countiesList = countiesFeatures.features
       .map((c) => ({
-        id: c.id,
-        name: c.properties.name || "Unnamed"
+        id: c.id as string,
+        name: (c.properties as any).name || "Unnamed"
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
     setStates(stateList);
     setCounties(countiesList);
   }, []);
 
-  const handleCountryPathData = () => {
+  const handleNationPathData = () => {
     if (!state && !county) {
-      const usNationGeo = feature(usNation10m, usNation10m.objects.nation);
-      const pathData = getPathData(usNationGeo.features, "geoAlbersUsa");
-      setCountryPathData(pathData);
+      const pathGenerator = getPathGenerator(nationFeatures.features, "geoAlbersUsa");
+      const pathData = getRelPathData(pathGenerator, nationFeatures.features);
+      setNationPathData(pathData);
     } else {
-      setCountryPathData(null);
+      setNationPathData(null);
     }
   };
 
   const handleStatePathData = () => {
-    const statesGeo = feature(states10m, states10m.objects.states);
     if (state) {
       if (county) {
-        setStatePathData(null);
+        setStatePathData([]);
         return;
       };
       const ALBER_STATES = new Set([ "02" ]); // Alaska
       const useAlbers = ALBER_STATES.has(state);
-      const selected = statesGeo.features.find((f: any) => f.id === state);
-      const pathData = getPathData([selected], useAlbers ? "geoAlbersUsa" : "geoMercator");
-      setStatePathData(pathData);
+      const selectedFeature = statesFeatures.features.find((f: any) => f.id === state) as Feature;
+      const pathGenerator = getPathGenerator(selectedFeature, useAlbers ? "geoAlbersUsa" : "geoMercator");
+      setStatePathData([{
+        name: (selectedFeature.properties as any).name,
+        pathData: getRelPathData(pathGenerator, selectedFeature)
+      }]);
     } else {
       if (includeStateBorders) {
-        const pathData = getPathData(statesGeo.features, "geoAlbersUsa");
-        setStatePathData(pathData);
+        const pathGenerator = getPathGenerator(statesFeatures.features, "geoAlbersUsa");
+        setStatePathData(statesFeatures.features.map((feature) => ({
+          name: (feature.properties as any).name,
+          pathData: getRelPathData(pathGenerator, feature)
+        })).filter((e) => e.pathData).sort((a, b) => a.name.localeCompare(b.name)));
       } else {
-        setStatePathData(null);
+        setStatePathData([]);
       }
     }
   };
 
   const handleCountyPathData = () => {
-    const countiesGeo = feature(counties10m, counties10m.objects.counties);
     if (county) {
-      const selected = countiesGeo.features.find((f: any) => f.id === county);
-      const pathData = getPathData([selected], "geoMercator");
-      setCountyPathData(pathData);
+      const selectedFeature = countiesFeatures.features.find((f: any) => f.id === county) as Feature;
+      const stateCode = getStateCode(selectedFeature.id as string);
+      const pathGenerator = getPathGenerator(selectedFeature, "geoMercator");
+      setCountyPathData({
+        [stateCode]: {
+          state,
+          counties: [{ 
+            name: (selectedFeature.properties as any).name,  
+            pathData: getRelPathData(pathGenerator, selectedFeature)
+          }]
+        }
+      });
     } else {
       if (includeCountyBorders) {
         let features;
         let useAlbers;
         if (!state) {
           useAlbers = true;
-          features = countiesGeo.features;
+          features = countiesFeatures.features;
         } else {
           const ALBER_STATES = new Set([ "02" ]); // Alaska
           useAlbers = ALBER_STATES.has(state);
-          features = countiesGeo.features.filter((f: any) =>
+          features = countiesFeatures.features.filter((f: any) =>
             f.id.startsWith(state)
           );;
         }
-        const pathData = getPathData(features, useAlbers ? "geoAlbersUsa" : "geoMercator");
-        setCountyPathData(pathData);
+        const pathGenerator = getPathGenerator(features, useAlbers ? "geoAlbersUsa" : "geoMercator");
+        const groupedByState = features.reduce((acc, countyFeature) => {
+          const stateCode = getStateCode(countyFeature.id as string);
+          const stateName = (states.find((s) => s.id === stateCode) as any).name;
+          const pathData = getRelPathData(pathGenerator, countyFeature) as string;
+          // Only add state if counties have valid pathData
+          if (pathData) {
+             if (!acc[stateCode]) {
+              acc[stateCode] = { state: stateName, counties: [] };
+            }
+            acc[stateCode].counties.push({
+              name: (countyFeature.properties as any).name,
+              pathData
+            });
+          }
+          return acc;
+        }, {} as Record<string, { state: string; counties: { name: string; pathData: string }[] }>);
+        // Sort each continent group alphabetically by country name
+        for (const state in groupedByState) {
+          groupedByState[state].counties.sort((a, b) => a.name.localeCompare(b.name));
+        }
+        setCountyPathData(groupedByState);
       } else {
-        setCountyPathData(null);
+        setCountyPathData({});
       }
     }
   };
 
   useEffect(() => {
-    handleCountryPathData();
+    handleNationPathData();
     handleStatePathData();
     handleCountyPathData();
   }, [state, county, includeStateBorders, includeCountyBorders]);
 
-  const handleSetState = (e) => {
+  const handleSetState = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setState(e.target.value);
     setCounty("");
   };
 
-  const handleSetCounty = (e) => {
+  const handleSetCounty = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setCounty(e.target.value);
   };
 
   const createGeoShape = () => {
-    const pathData = statePathData || countyPathData;
+    const pathData = nationPathData || statePathData || countyPathData;
     if (pathData) {
       parent.postMessage(
         { 
           pluginMessage: { 
-            type: "create-geo-shape", 
+            type: "create-geo-usa", 
             pathData: {
+              nationPathData,
               statePathData,
               countyPathData
             }
@@ -198,10 +241,27 @@ const App = () => {
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setIncludeCountyBorders(e.target.checked)} />
           : null
         }
-        <GeoPreview
-          countryPathData={countryPathData}
-          statePathData={statePathData}
-          countyPathData={countyPathData} />
+        <div className="c-app__geo-preview">
+          <svg>
+            <path d={nationPathData ? nationPathData : ""} />
+          </svg>
+          <svg>
+            {
+              statePathData.map((v) => (
+                <path d={v.pathData} />
+              ))
+            }
+          </svg>
+          <svg>
+            {Object.entries(countyPathData).map(([stateCode, obj]) => (
+              <g key={stateCode}>
+                {obj.counties.map((v) => (
+                  <path key={v.name} d={v.pathData} />
+                ))}
+              </g>
+            ))}
+          </svg>
+        </div>
       </section>
       <footer className="c-app__footer">
         <Button 
