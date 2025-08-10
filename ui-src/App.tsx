@@ -33,7 +33,21 @@ const App = () => {
   const countiesTopology = countiesTopoJSON as unknown as Topology<{ counties: GeometryCollection }>;
   const countiesFeatures: FeatureCollection = feature(countiesTopology, countiesTopology.objects.counties);
 
+  const ALBER_STATES = new Set([ "02" ]); // Alaska
+
   useEffect(() => {
+    parent.postMessage({ pluginMessage: { type: "load-storage", key: "cache" } }, "*");
+    window.onmessage = (event) => {
+      const msg = event.data.pluginMessage;
+      if (msg.type === "storage-loaded") {
+        if (msg.key === "cache" && msg.value) {
+          setState(msg.value.state);
+          setCounty(msg.value.county);
+          setIncludeStateBorders(msg.value.includeStateBorders);
+          setIncludeCountyBorders(msg.value.includeCountyBorders);
+        };
+      }
+    };
     const stateList = statesFeatures.features
       .map((c) => ({
         id: c.id as string,
@@ -66,7 +80,6 @@ const App = () => {
         setStatePathData([]);
         return;
       };
-      const ALBER_STATES = new Set([ "02" ]); // Alaska
       const useAlbers = ALBER_STATES.has(state);
       const selectedFeature = statesFeatures.features.find((f: any) => f.id === state) as Feature;
       const pathGenerator = getPathGenerator(selectedFeature, useAlbers ? "geoAlbersUsa" : "geoMercator");
@@ -109,7 +122,6 @@ const App = () => {
           useAlbers = true;
           features = countiesFeatures.features;
         } else {
-          const ALBER_STATES = new Set([ "02" ]); // Alaska
           useAlbers = ALBER_STATES.has(state);
           features = countiesFeatures.features.filter((f: any) =>
             f.id.startsWith(state)
@@ -147,6 +159,14 @@ const App = () => {
     handleNationPathData();
     handleStatePathData();
     handleCountyPathData();
+    parent.postMessage({
+      pluginMessage: { type: "save-storage", key: "cache", value: {
+        state,
+        county,
+        includeStateBorders,
+        includeCountyBorders
+      }},
+    }, "*");
   }, [state, county, includeStateBorders, includeCountyBorders]);
 
   const handleSetState = (e: React.ChangeEvent<HTMLSelectElement>) => {
