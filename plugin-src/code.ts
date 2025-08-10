@@ -15,10 +15,12 @@ const createPathDataGroup = ({name, pathData}: {name: string; pathData: string})
     vector.fills = [{type: "SOLID", color: getGeoFill()}];
     vector.strokes = [{type: "SOLID", color: bgPaint.color}];
     vector.strokeWeight = 0.5;
+    vector.lockAspectRatio();
     return vector;
   });
 
   const pathDataGroup = figma.group(vectors, figma.currentPage);
+  pathDataGroup.lockAspectRatio();
   pathDataGroup.name = name;
   
   return pathDataGroup;
@@ -27,6 +29,7 @@ const createPathDataGroup = ({name, pathData}: {name: string; pathData: string})
 const createPathDataGroups = (name: string, pathDataGroups: { name: string; pathData: string }[]): GroupNode => {
   const groups = pathDataGroups.map((pathDataGroup) => createPathDataGroup(pathDataGroup));
   const group = figma.group(groups, figma.currentPage);
+  group.lockAspectRatio();
   group.name = name;
   return group;
 };
@@ -44,11 +47,11 @@ figma.ui.onmessage = async (msg) => {
     const groups = [];
     
     if (nationPathData) {
-      const nationGroup = createPathDataGroup({name: "nation", pathData: nationPathData});
+      const nationGroup = createPathDataGroup({name: "Nation", pathData: nationPathData});
       groups.push(nationGroup);
     }
     if (statePathData.length > 0) {
-      const statesGroup = createPathDataGroups("states", statePathData.reverse());
+      const statesGroup = createPathDataGroups("States", statePathData.reverse());
       groups.push(statesGroup);
     }
     if (Object.keys(countyPathData).length > 0) {
@@ -58,12 +61,14 @@ figma.ui.onmessage = async (msg) => {
         stateCountryGroups.push(stateGroup);
       });
       const countiesGroup = figma.group(stateCountryGroups, figma.currentPage);
-      countiesGroup.name = "counties";
+      countiesGroup.name = "Counties";
+      countiesGroup.lockAspectRatio();
       groups.push(countiesGroup);
     } 
 
     const group = figma.group(groups, figma.currentPage);
-    group.name = "geo-usa";
+    group.lockAspectRatio();
+    group.name = "Geo-USA";
 
     // 1. get bounds
     const targetBounds = getTargetBounds();
