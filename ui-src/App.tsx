@@ -33,8 +33,6 @@ const App = () => {
   const countiesTopology = countiesTopoJSON as unknown as Topology<{ counties: GeometryCollection }>;
   const countiesFeatures: FeatureCollection = feature(countiesTopology, countiesTopology.objects.counties);
 
-  const ALBER_STATES = new Set([ "02" ]); // Alaska
-
   useEffect(() => {
     parent.postMessage({ pluginMessage: { type: "load-storage", key: "cache" } }, "*");
     window.onmessage = (event) => {
@@ -80,9 +78,8 @@ const App = () => {
         setStatePathData([]);
         return;
       };
-      const useAlbers = ALBER_STATES.has(state);
       const selectedFeature = statesFeatures.features.find((f: any) => f.id === state) as Feature;
-      const pathGenerator = getPathGenerator(selectedFeature, useAlbers ? "geoAlbersUsa" : "geoMercator");
+      const pathGenerator = getPathGenerator(selectedFeature, "geoMercator");
       setStatePathData([{
         name: (selectedFeature.properties as any).name,
         pathData: getRelPathData(pathGenerator, selectedFeature)
@@ -122,7 +119,7 @@ const App = () => {
           useAlbers = true;
           features = countiesFeatures.features;
         } else {
-          useAlbers = ALBER_STATES.has(state);
+          useAlbers = false;
           features = countiesFeatures.features.filter((f: any) =>
             f.id.startsWith(state)
           );;

@@ -11,7 +11,12 @@ export const getPathGenerator = (
     type: "FeatureCollection",
     features: normalizedFeatures
   };
-  const projection = (d3[projectionType])().fitSize([302, 302], collection);
+  let projection;
+  if (projectionType === "geoMercator") {
+    projection = geoMercator().rotate([160, 0]).fitSize([302, 302], collection);
+  } else {
+    projection = geoAlbersUsa().fitSize([302, 302], collection);
+  }
   return geoPath(projection);
 };
 
