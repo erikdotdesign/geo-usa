@@ -243,7 +243,7 @@ const App = () => {
           ? <Control
               as="input"
               type="checkbox"
-              label="Include state borders"
+              label="Include states"
               checked={includeStateBorders}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setIncludeStateBorders(e.target.checked)} />
           : null
@@ -253,7 +253,7 @@ const App = () => {
           ? <Control
               as="input"
               type="checkbox"
-              label="Include county borders"
+              label="Include counties"
               checked={includeCountyBorders}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setIncludeCountyBorders(e.target.checked)} />
           : null
