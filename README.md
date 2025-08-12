@@ -1,40 +1,50 @@
-Below are the steps to get your plugin running. You can also find instructions at:
+# Geo USA
 
-  https://www.figma.com/plugin-docs/plugin-quickstart-guide/
+**geo-usa** is a Figma plugin that lets you insert **Mercator** or **Albers USA** projection vector maps of the United States — from the national outline all the way down to individual counties — right inside your designs.
 
-This plugin template uses Typescript and NPM, two standard tools in creating JavaScript applications.
+![Screenshot](geo-usa-cover.png)
 
-First, download Node.js which comes with NPM. This will allow you to install TypeScript and other
-libraries. You can find the download link here:
+## Features
 
-  https://nodejs.org/en/download/
+- **Full U.S. Coverage** — Insert:
+  - Entire USA
+  - All states
+  - All counties
+  - A single state (with or without counties)
+  - A single county
+- **Nation → State Toggle** — Include or exclude state boundaries when adding the U.S. outline.
+- **Nation/State → County Toggle** — Include or exclude all counties for the nation or for a single state.
+- **Organized Layers** — All shapes are grouped and named by their state and/or county.
+- **Light/Dark Theme Support** — Plugin UI matches your Figma theme.
+- **Dynamic Vector Scaling** — Scales to your selection or to the viewport if nothing is selected.
+- **Auto Contrast Fill** — Ensures optimal readability against your page background.
 
-Next, install TypeScript using the command:
+## Usage
 
-  npm install -g typescript
+1. Open **geo-usa** in Figma.
+2. Select the map type:
+   - USA (with optional states and/or counties)
+   - Single state (with optional counties)
+   - Single county
+3. Click **Insert** — the map will appear in your file, scaled to your selection or viewport and styled for maximum contrast.
 
-Finally, in the directory of your plugin, get the latest type definitions for the plugin API by running:
+## Notes
 
-  npm install --save-dev @figma/plugin-typings
+- Layer names match state and county names for easy search and styling.
+- This plugin focuses on accuracy, not simplified shapes — small counties and coastal details are preserved.
 
-If you are familiar with JavaScript, TypeScript will look very familiar. In fact, valid JavaScript code
-is already valid Typescript code.
+## Dev Info
 
-TypeScript adds type annotations to variables. This allows code editors such as Visual Studio Code
-to provide information about the Figma API while you are writing code, as well as help catch bugs
-you previously didn't notice.
+Built with:
 
-For more information, visit https://www.typescriptlang.org/
+- D3
+- TypeScript
+- React
+- Vite
+- colorjs.io
+- esbuild
+- Figma Plugin API
 
-Using TypeScript requires a compiler to convert TypeScript (code.ts) into JavaScript (code.js)
-for the browser to run.
+## License
 
-We recommend writing TypeScript code using Visual Studio code:
-
-1. Download Visual Studio Code if you haven't already: https://code.visualstudio.com/.
-2. Open this directory in Visual Studio Code.
-3. Compile TypeScript to JavaScript: Run the "Terminal > Run Build Task..." menu item,
-    then select "npm: watch". You will have to do this again every time
-    you reopen Visual Studio Code.
-
-That's it! Visual Studio Code will regenerate the JavaScript file every time you save.
+MIT License
