@@ -35,8 +35,8 @@
 
 ## Related Plugins
 
-- [geo-globe](#) – Earth globe vectors
-- [geo-country](#) – Continent/country vectors
+- [geo-globe](https://github.com/erikdotdesign/geo-globe) – Earth globe vectors
+- [geo-country](https://github.com/erikdotdesign/geo-country) – Continent/country vectors
 
 ## Dev Info
 
