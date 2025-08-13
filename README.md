@@ -33,6 +33,11 @@
 - Layer names match state and county names for easy search and styling.
 - This plugin focuses on accuracy, not simplified shapes — small counties and coastal details are preserved.
 
+## Related Plugins
+
+- [geo-globe](#) – Earth globe vectors
+- [geo-country](#) – Continent/country vectors
+
 ## Dev Info
 
 Built with:
